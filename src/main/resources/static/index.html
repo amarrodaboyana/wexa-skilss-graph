@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Wexa Skill Graph</title>
+
+    <style>
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f5f6f8;
+            color: #222;
+        }
+
+        .container {
+            max-width: 850px;
+            margin: 45px auto;
+            padding: 20px;
+        }
+
+        h1 {
+            text-align: center;
+            margin: 0 0 8px;
+            font-size: 30px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 28px;
+            font-size: 14px;
+        }
+
+        .search-box {
+            background: white;
+            padding: 24px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            margin-bottom: 25px;
+        }
+
+        .search-box label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+        }
+
+        .search-box input {
+            width: 100%;
+            padding: 11px;
+            border: 1px solid #bbb;
+            border-radius: 5px;
+            font-size: 15px;
+        }
+
+        .search-box input:focus {
+            outline: none;
+            border-color: #2563eb;
+        }
+
+        button {
+            width: 100%;
+            margin-top: 15px;
+            padding: 11px;
+            border: none;
+            border-radius: 5px;
+            background: #2563eb;
+            color: white;
+            font-size: 15px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #1d4ed8;
+        }
+
+        button:disabled {
+            background: #93c5fd;
+            cursor: not-allowed;
+        }
+
+        .results-title {
+            font-size: 20px;
+            font-weight: bold;
+            margin: 25px 0 12px;
+        }
+
+        #results {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .job-card {
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 18px;
+        }
+
+        .top-job {
+            border-left: 4px solid #2563eb;
+        }
+
+        .job-title {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        .match {
+            font-size: 17px;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        .strong {
+            color: #15803d;
+        }
+
+        .good {
+            color: #ca8a04;
+        }
+
+        .partial {
+            color: #dc2626;
+        }
+
+        .progress-background {
+            width: 100%;
+            height: 8px;
+            background: #e5e7eb;
+            border-radius: 5px;
+            overflow: hidden;
+            margin-bottom: 10px;
+        }
+
+        .progress-bar {
+            height: 100%;
+            border-radius: 5px;
+        }
+
+        .progress-strong {
+            background: #16a34a;
+        }
+
+        .progress-good {
+            background: #eab308;
+        }
+
+        .progress-partial {
+            background: #dc2626;
+        }
+
+        .skills {
+            color: #555;
+            font-size: 14px;
+        }
+
+        .status {
+            display: inline-block;
+            margin-top: 8px;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            background: #f1f1f1;
+            color: #444;
+        }
+
+        .error {
+            background: #fee2e2;
+            color: #991b1b;
+            padding: 14px;
+            border-radius: 6px;
+            border: 1px solid #fecaca;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #555;
+        }
+
+        @media (max-width: 600px) {
+
+            .container {
+                margin: 20px auto;
+                padding: 15px;
+            }
+
+            h1 {
+                font-size: 25px;
+            }
+
+            .search-box {
+                padding: 18px;
+            }
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>Wexa Skill Graph</h1>
+
+    <div class="subtitle">
+        Find suitable jobs based on your current skills
+    </div>
+
+    <div class="search-box">
+
+        <label for="personName">
+            Enter Person Name
+        </label>
+
+        <input
+            type="text"
+            id="personName"
+            placeholder="Example: TestUser"
+        >
+
+        <button
+            id="recommendButton"
+            onclick="getRecommendations()">
+
+            Get Job Recommendations
+
+        </button>
+
+    </div>
+
+    <div id="results"></div>
+
+</div>
+
+
+<script>
+
+async function getRecommendations() {
+
+    const personName =
+        document.getElementById("personName")
+            .value
+            .trim();
+
+    const results =
+        document.getElementById("results");
+
+    const button =
+        document.getElementById("recommendButton");
+
+
+    // =========================
+    // VALIDATE NAME
+    // =========================
+
+    if (!personName) {
+
+        results.innerHTML =
+            '<div class="error">' +
+            'Please enter a person name.' +
+            '</div>';
+
+        return;
+    }
+
+
+    // =========================
+    // LOADING
+    // =========================
+
+    button.disabled = true;
+
+    button.innerText = "Loading...";
+
+    results.innerHTML =
+        '<div class="loading">' +
+        'Loading recommendations...' +
+        '</div>';
+
+
+    try {
+
+        // =========================
+        // CALL BACKEND API
+        // =========================
+
+        const response = await fetch(
+            `/recommendations?personName=${encodeURIComponent(personName)}`
+        );
+
+
+        if (!response.ok) {
+
+            throw new Error(
+                "API request failed: " +
+                response.status
+            );
+        }
+
+
+        const data =
+            await response.json();
+
+
+        // =========================
+        // CLEAR OLD RESULTS
+        // =========================
+
+        results.innerHTML = "";
+
+
+        // =========================
+        // CHECK RESPONSE
+        // =========================
+
+        if (!Array.isArray(data) || data.length === 0) {
+
+            results.innerHTML =
+                '<div class="error">' +
+                'No recommendations found for ' +
+                personName +
+                '.' +
+                '</div>';
+
+            return;
+        }
+
+
+        // =========================
+        // TITLE
+        // =========================
+
+        const title =
+            document.createElement("div");
+
+        title.className = "results-title";
+
+        title.innerText =
+            "Recommended Jobs";
+
+        results.appendChild(title);
+
+
+        // =========================
+        // LOOP JOBS
+        // =========================
+
+        data.forEach((item, index) => {
+
+
+            // =========================
+            // BACKEND ERROR
+            // =========================
+
+            if (item.error) {
+
+                const error =
+                    document.createElement("div");
+
+                error.className = "error";
+
+                error.innerText =
+                    item.error;
+
+                results.appendChild(error);
+
+                return;
+            }
+
+
+            // =========================
+            // JOB DATA
+            // =========================
+
+            const rank = index + 1;
+
+            const percentage =
+                Number(item.matchPercentage) || 0;
+
+            const matchedSkills =
+                Number(item.matchedSkills) || 0;
+
+            const requiredSkills =
+                Number(item.requiredSkills) || 0;
+
+
+            // =========================
+            // MATCH STATUS
+            // =========================
+
+            let matchClass = "partial";
+
+            let progressClass =
+                "progress-partial";
+
+            let status =
+                "Partial Match";
+
+
+            if (percentage >= 80) {
+
+                matchClass = "strong";
+
+                progressClass =
+                    "progress-strong";
+
+                status =
+                    "Strong Match";
+
+            }
+
+            else if (percentage >= 50) {
+
+                matchClass = "good";
+
+                progressClass =
+                    "progress-good";
+
+                status =
+                    "Good Match";
+            }
+
+
+            // =========================
+            // JOB CARD
+            // =========================
+
+            const card =
+                document.createElement("div");
+
+            card.className =
+                "job-card";
+
+
+            if (index === 0) {
+
+                card.classList.add(
+                    "top-job"
+                );
+            }
+
+
+            // =========================
+            // JOB TITLE
+            // =========================
+
+            const jobTitle =
+                document.createElement("div");
+
+            jobTitle.className =
+                "job-title";
+
+            jobTitle.innerText =
+                rank + ". " + item.job;
+
+
+            // =========================
+            // MATCH %
+            // =========================
+
+            const match =
+                document.createElement("div");
+
+            match.className =
+                "match " + matchClass;
+
+            match.innerText =
+                percentage + "% Match";
+
+
+            // =========================
+            // PROGRESS BACKGROUND
+            // =========================
+
+            const progressBackground =
+                document.createElement("div");
+
+            progressBackground.className =
+                "progress-background";
+
+
+            // =========================
+            // PROGRESS BAR
+            // =========================
+
+            const progressBar =
+                document.createElement("div");
+
+            progressBar.className =
+                "progress-bar " +
+                progressClass;
+
+            progressBar.style.width =
+                Math.min(percentage, 100) + "%";
+
+
+            progressBackground.appendChild(
+                progressBar
+            );
+
+
+            // =========================
+            // SKILLS
+            // =========================
+
+            const skills =
+                document.createElement("div");
+
+            skills.className =
+                "skills";
+
+            skills.innerText =
+                matchedSkills +
+                " / " +
+                requiredSkills +
+                " skills matched";
+
+
+            // =========================
+            // STATUS
+            // =========================
+
+            const statusElement =
+                document.createElement("div");
+
+            statusElement.className =
+                "status";
+
+            statusElement.innerText =
+                status;
+
+
+            // =========================
+            // ADD TO CARD
+            // =========================
+
+            card.appendChild(jobTitle);
+
+            card.appendChild(match);
+
+            card.appendChild(
+                progressBackground
+            );
+
+            card.appendChild(skills);
+
+            card.appendChild(
+                statusElement
+            );
+
+
+            // =========================
+            // ADD CARD TO PAGE
+            // =========================
+
+            results.appendChild(card);
+
+        });
+
+
+    }
+
+    catch (error) {
+
+        console.error(
+            "Recommendation error:",
+            error
+        );
+
+
+        results.innerHTML =
+            '<div class="error">' +
+            'Unable to connect to recommendation API.' +
+            '<br><br>' +
+            'Please make sure Spring Boot application is running.' +
+            '</div>';
+
+    }
+
+    finally {
+
+        button.disabled = false;
+
+        button.innerText =
+            "Get Job Recommendations";
+    }
+
+}
+
+
+// =========================
+// ENTER KEY SUPPORT
+// =========================
+
+document
+    .getElementById("personName")
+    .addEventListener(
+        "keydown",
+        function(event) {
+
+            if (event.key === "Enter") {
+
+                getRecommendations();
+
+            }
+
+        }
+    );
+
+</script>
+
+</body>
+</html>
